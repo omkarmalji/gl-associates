@@ -51,7 +51,7 @@ export function SiteLayout() {
 
       <header className="site-nav" ref={nav} onPointerMove={trackGlass} onPointerLeave={releaseGlass}>
         <Link className="brand" to="/" aria-label="Gayatri Lokesh Architects home">
-          <img src="images/gl-associates-logo-transparent.png" alt="" />
+          <img src="images/gl-associates-logo-768.webp" alt="" />
           <span>Gayatri Lokesh Architects LLP</span>
         </Link>
 
@@ -78,7 +78,7 @@ export function SiteLayout() {
       <div id="site-menu" className={`site-menu ${menuOpen ? "is-open" : ""}`} aria-hidden={!menuOpen} inert={menuOpen ? undefined : true}>
         <div className="site-menu__top">
           <Link className="brand brand--menu" to="/" aria-label="Gayatri Lokesh Architects home">
-            <img src="images/gl-associates-logo-transparent.png" alt="" />
+            <img src="images/gl-associates-logo-768.webp" alt="" />
             <span>Gayatri Lokesh Architects LLP</span>
           </Link>
           <button type="button" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X size={25} weight="light" /></button>

@@ -11,9 +11,21 @@
     <meta property="og:url" content="https://omkarmalji.github.io/gl-associates/" />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" type="image/png" href="images/gl-associates-logo-transparent.png" />
-    <link rel="apple-touch-icon" href="images/gl-associates-logo-transparent.png" />
-    <link rel="preload" as="image" href="media/preschool/aerial-west-1920.webp" type="image/webp" fetchpriority="high" />
+    <link rel="icon" type="image/png" href="images/gl-associates-icon-192.png" />
+    <link rel="apple-touch-icon" href="images/gl-associates-icon-192.png" />
+    <script>
+      // only these pages open on this photograph; other routes should not pay for it
+      if (/^(#\/?|#\/projects\/preschool-latur)?(\?scene=0)?$/.test(location.hash)) {
+        const hero = document.createElement("link");
+        hero.rel = "preload";
+        hero.as = "image";
+        hero.type = "image/webp";
+        hero.fetchPriority = "high";
+        hero.imageSizes = "max(100vw, 134vh)"; // keep in step with COVER_SIZES
+        hero.imageSrcset = "media/preschool/aerial-west-960.webp 960w, media/preschool/aerial-west-1920.webp 1920w";
+        document.head.append(hero);
+      }
+    </script>
     <title>Gayatri Lokesh Architects | Mumbai and Pune</title>
   </head>
   <body>

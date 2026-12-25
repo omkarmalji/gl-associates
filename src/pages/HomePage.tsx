@@ -1,6 +1,6 @@
 import { ArrowUpRight } from "@phosphor-icons/react";
 import { PageLink as Link } from "../components/PageLink";
-import { ResponsiveImage } from "../components/ResponsiveImage";
+import { COVER_SIZES, ResponsiveImage } from "../components/ResponsiveImage";
 import { SceneDeck, type Scene } from "../components/SceneDeck";
 import { featuredProjects, practice, projects, type Project } from "../data";
 
@@ -50,7 +50,7 @@ export function HomePage() {
 function ProjectHero({ project, eager = false, variant = 0 }: { project: Project; eager?: boolean; variant?: number }) {
   return (
     <article className={`project-hero project-hero--${variant} ${project.slug === "brick-abode" ? "project-hero--high-key" : ""}`}>
-      <ResponsiveImage image={project.images[0]} eager={eager} />
+      <ResponsiveImage image={project.images[0]} eager={eager} sizes={COVER_SIZES} />
       <div className="project-hero__veil" />
       <h1><span>{project.shortTitle}</span></h1>
       <div className="project-hero__meta">
@@ -93,7 +93,7 @@ function Manifesto() {
   return (
     <article className="manifesto-scene">
       <div className="manifesto-scene__identity">
-        <img src="images/gl-associates-logo-transparent.png" alt="Gayatri Lokesh Architects logo" />
+        <img src="images/gl-associates-logo-768.webp" alt="Gayatri Lokesh Architects logo" />
       </div>
       <p className="manifesto-scene__copy">
         <span>{practice.lead}</span>{" "}
@@ -118,7 +118,7 @@ function TypologyIndex() {
         {categories.map((category, index) => (
           <Link to={category.href} key={category.label} className="typology-link">
             <span>{category.label}</span>
-            <span className="typology-link__image"><ResponsiveImage image={category.image} /></span>
+            <span className="typology-link__image"><ResponsiveImage image={category.image} sizes="150px" /></span>
             <span className="typology-link__arrow"><ArrowUpRight weight="light" /></span>
             <small>{String(index + 1).padStart(2, "0")}</small>
           </Link>

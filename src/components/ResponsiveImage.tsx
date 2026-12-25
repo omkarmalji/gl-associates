@@ -1,12 +1,20 @@
-import type { CSSProperties, ImgHTMLAttributes } from "react";
+import { useContext, type CSSProperties, type ImgHTMLAttributes } from "react";
 import type { ProjectImage } from "../data";
+import { ImageReadiness } from "./imageReadiness";
 
 type ResponsiveImageProps = Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "srcSet" | "alt"> & {
   image: ProjectImage;
   eager?: boolean;
 };
 
-export function ResponsiveImage({ image, eager = false, className = "", ...props }: ResponsiveImageProps) {
+/**
+ * Photos that cover a full-height frame. On a portrait screen the height decides
+ * how large the photo is drawn, so plain 100vw would pick a file that looks soft.
+ */
+export const COVER_SIZES = "max(100vw, 134vh)";
+
+export function ResponsiveImage({ image, eager = false, className = "", sizes = "100vw", ...props }: ResponsiveImageProps) {
+  const ready = useContext(ImageReadiness);
   const style = {
     objectPosition: image.position,
     objectFit: image.contain ? "contain" : "cover",
@@ -17,9 +25,9 @@ export function ResponsiveImage({ image, eager = false, className = "", ...props
     <img
       {...props}
       className={className}
-      src={image.src}
-      srcSet={image.srcSet}
-      sizes="100vw"
+      sizes={sizes}
+      srcSet={ready ? image.srcSet : undefined}
+      src={ready ? image.src : undefined}
       alt={image.alt}
       loading={eager ? "eager" : "lazy"}
       fetchPriority={eager ? "high" : "auto"}

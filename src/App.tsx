@@ -6,17 +6,27 @@ import { LegalPage } from "./pages/LegalPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { ProcessPage } from "./pages/ProcessPage";
 import { ProjectDetailPage } from "./pages/ProjectDetailPage";
-import { ProjectsPage } from "./pages/ProjectsPage";
 import { StudioPage } from "./pages/StudioPage";
+
+// the Work index is the only page that needs framer-motion, so it ships separately
+const loadWork = () => import("./pages/ProjectsPage");
+const workRoute = (filter?: "Architecture" | "Interior") => async () => {
+  const { ProjectsPage } = await loadWork();
+  return { element: <ProjectsPage filter={filter} /> };
+};
+
+// fetched ahead once the first page has loaded, so opening Work stays instant
+window.addEventListener("load", () => window.setTimeout(() => void loadWork().catch(() => {}), 600), { once: true });
 
 const router = createHashRouter([
   {
     element: <SiteLayout />,
+    HydrateFallback: () => null,
     children: [
       { path: "/", element: <HomePage /> },
-      { path: "/projects", element: <ProjectsPage /> },
-      { path: "/projects/architecture", element: <ProjectsPage filter="Architecture" /> },
-      { path: "/projects/interior", element: <ProjectsPage filter="Interior" /> },
+      { path: "/projects", lazy: workRoute() },
+      { path: "/projects/architecture", lazy: workRoute("Architecture") },
+      { path: "/projects/interior", lazy: workRoute("Interior") },
       { path: "/projects/:slug", element: <ProjectDetailPage /> },
       { path: "/studio", element: <StudioPage /> },
       { path: "/process", element: <ProcessPage /> },

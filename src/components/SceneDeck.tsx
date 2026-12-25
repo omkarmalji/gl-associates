@@ -3,6 +3,7 @@ import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
 import { Observer } from "gsap/Observer";
 import { useSearchParams } from "react-router-dom";
+import { ImageReadiness } from "./imageReadiness";
 
 gsap.registerPlugin(Observer, useGSAP);
 
@@ -60,6 +61,88 @@ function revealCopy(scene: HTMLElement, delay: number) {
   });
 }
 
+// controls that own a press: dragging from them must not turn the deck
+const PRESS_IGNORE = "a,button,input,textarea,select,option,label,form,[data-deck-ignore]";
+// a finger can start a swipe on a link or button; a tap still reaches it
+const TOUCH_IGNORE = "input,textarea,select,option,label,form,[data-deck-ignore]";
+
+/** Whether something between the pointer and the deck can still scroll this way itself. */
+function scrollsNatively(target: Element, deck: Element, deltaY: number) {
+  for (let node: Element | null = target; node && node !== deck; node = node.parentElement) {
+    const room = node.scrollHeight - node.clientHeight;
+    if (room <= 1) continue;
+    if (!["auto", "scroll"].includes(getComputedStyle(node).overflowY)) continue;
+    if (deltaY > 0 ? node.scrollTop < room - 1 : node.scrollTop > 0) return true;
+  }
+  return false;
+}
+
+/** Whether something between the finger and the deck pans sideways by itself. */
+function pansSideways(target: Element, deck: Element) {
+  for (let node: Element | null = target; node && node !== deck; node = node.parentElement) {
+    if (node.scrollWidth - node.clientWidth <= 1) continue;
+    if (["auto", "scroll"].includes(getComputedStyle(node).overflowX)) return true;
+  }
+  return false;
+}
+
+type Point = { x: number; y: number };
+
+const pointOf = (event: Event): Point => {
+  const source = "touches" in event ? (event as TouchEvent).touches[0] : (event as PointerEvent);
+  return { x: source?.clientX ?? 0, y: source?.clientY ?? 0 };
+};
+
+/**
+ * Links and buttons only opt out of dragging. Opting them out of the wheel too
+ * left the deck stuck wherever the pointer rested on one.
+ */
+function ignoresDeck(event: Event, deck: Element, start: { current: Point }) {
+  const target = event.target;
+  if (!(target instanceof Element)) return false;
+  if (event instanceof WheelEvent) return scrollsNatively(target, deck, event.deltaY);
+  const touch = event.type.startsWith("touch") || (event as PointerEvent).pointerType === "touch";
+  if (target.closest(touch ? TOUCH_IGNORE : PRESS_IGNORE)) return true;
+  if (!touch) return false;
+
+  // a sideways swipe on a strip belongs to the strip; the deck would cancel it
+  if (event.type === "touchstart" || event.type === "pointerdown") start.current = pointOf(event);
+  if (event.type !== "touchmove" && event.type !== "pointermove") return false;
+  const { x, y } = pointOf(event);
+  return Math.abs(x - start.current.x) >= Math.abs(y - start.current.y) && pansSideways(target, deck);
+}
+
+/**
+ * Scenes whose images should be downloaded: the open one straight away, then its
+ * neighbours once the page has settled, so they are ready before they arrive.
+ * Scenes stay loaded after that.
+ */
+function useReadyScenes(active: number, count: number) {
+  const [settled, setSettled] = useState(false);
+  const seen = useRef(new Set<number>());
+
+  useEffect(() => {
+    let timer = 0;
+    const settle = () => {
+      timer = window.setTimeout(() => setSettled(true), 200);
+    };
+    if (document.readyState === "complete") settle();
+    else window.addEventListener("load", settle, { once: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("load", settle);
+    };
+  }, []);
+
+  seen.current.add(active);
+  if (settled) {
+    for (const index of [active - 1, active + 1, active + 2]) {
+      if (index >= 0 && index < count) seen.current.add(index);
+    }
+  }
+  return seen.current;
+}
+
 export function SceneDeck({ scenes, ariaLabel, loop = false, hideControls = false }: SceneDeckProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const requested = Number.parseInt(searchParams.get("scene") ?? "0", 10);
@@ -70,6 +153,7 @@ export function SceneDeck({ scenes, ariaLabel, loop = false, hideControls = fals
   const transitioning = useRef(false);
   const transitionTimer = useRef<number | null>(null);
   const deck = useRef<HTMLDivElement>(null);
+  const ready = useReadyScenes(active, scenes.length);
   const reduceMotion = useMemo(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches, []);
 
   const goTo = useCallback((next: number) => {
@@ -168,15 +252,17 @@ export function SceneDeck({ scenes, ariaLabel, loop = false, hideControls = fals
   }, { scope: deck, dependencies: [active, reduceMotion] });
 
   useEffect(() => {
-    if (!deck.current) return;
+    const element = deck.current;
+    if (!element) return;
+    const touchStart = { current: { x: 0, y: 0 } };
     const observer = Observer.create({
-      target: deck.current,
+      target: element,
       type: "wheel,touch,pointer",
       wheelSpeed: -1,
       tolerance: 42,
       dragMinimum: 36,
       preventDefault: true,
-      ignore: "a,button,input,textarea,select,option,label,form,[data-deck-ignore]",
+      ignoreCheck: (event: Event) => ignoresDeck(event, element, touchStart),
       onUp: () => goTo(active + 1),
       onDown: () => goTo(active - 1),
     });
@@ -213,7 +299,7 @@ export function SceneDeck({ scenes, ariaLabel, loop = false, hideControls = fals
             inert={index === active ? undefined : true}
             key={scene.id}
           >
-            {scene.content}
+            <ImageReadiness.Provider value={ready.has(index)}>{scene.content}</ImageReadiness.Provider>
           </section>
         ))}
       </div>

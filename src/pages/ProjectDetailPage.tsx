@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowUpRight } from "@phosphor-icons/react";
 import { useParams } from "react-router-dom";
 import { PageLink as Link } from "../components/PageLink";
-import { ResponsiveImage } from "../components/ResponsiveImage";
+import { COVER_SIZES, ResponsiveImage } from "../components/ResponsiveImage";
 import { SceneDeck, type Scene } from "../components/SceneDeck";
 import { getNextProject, getProject, type Project } from "../data";
 import { NotFoundPage } from "./NotFoundPage";
@@ -38,7 +38,7 @@ function ProjectIntroduction({ project }: { project: Project }) {
         </div>
         <h1>{project.title}</h1>
       </div>
-      <div className="project-intro__image"><ResponsiveImage image={project.images[0]} eager /></div>
+      <div className="project-intro__image"><ResponsiveImage image={project.images[0]} eager sizes={COVER_SIZES} /></div>
     </article>
   );
 }

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight } from "@phosphor-icons/react";
+import { gsap } from "gsap";
 import { useSearchParams } from "react-router-dom";
 import { HoverExpand_001 } from "../components/ui/skiper-ui/skiper52";
 import { PageLink as Link } from "../components/PageLink";
-import { ResponsiveImage } from "../components/ResponsiveImage";
+import { COVER_SIZES, ResponsiveImage } from "../components/ResponsiveImage";
 import { SceneDeck, type Scene } from "../components/SceneDeck";
 import { projects, type Project, type ProjectCategory } from "../data";
 
@@ -43,6 +44,51 @@ export function ProjectsPage({ filter }: { filter?: "Architecture" | "Interior" 
 }
 
 const GAP = 4;
+// panels are cropped to a 430px-high strip, so even the widest photo needs ~910px
+const PANEL_SIZES = "min(910px, 123vh)";
+// a wheel gesture that reaches the end of the strip must pause before it turns the deck
+const WHEEL_REST = 220;
+
+/**
+ * The wheel runs a strip that is wider than its frame, then hands over to the
+ * deck at either end. Sideways wheels and trackpads keep native scrolling.
+ */
+function useStripWheel(container: React.RefObject<HTMLDivElement | null>, enabled: boolean) {
+  useEffect(() => {
+    const element = container.current;
+    if (!element || !enabled) return;
+    let target = element.scrollLeft;
+    let lastPan = -Infinity;
+
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey) return;
+      if (Math.abs(event.deltaX) >= Math.abs(event.deltaY)) {
+        // the deck cancels every wheel it hears, which would block the native pan
+        event.stopPropagation();
+        return;
+      }
+      const step = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? event.deltaY * 32 : event.deltaY;
+      const max = element.scrollWidth - element.clientWidth;
+      const from = gsap.isTweening(element) ? target : element.scrollLeft;
+      const next = Math.max(0, Math.min(max, from + step));
+      const moves = Math.abs(next - from) >= 1;
+      if (!moves && event.timeStamp - lastPan > WHEEL_REST) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      lastPan = event.timeStamp;
+      if (!moves) return;
+      target = next;
+      gsap.to(element, { scrollLeft: target, duration: 0.3, ease: "power2.out", overwrite: true });
+    };
+
+    element.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      element.removeEventListener("wheel", onWheel);
+      gsap.killTweensOf(element);
+    };
+  }, [container, enabled]);
+}
 
 type Filmstrip = {
   collapsed: string;
@@ -90,8 +136,8 @@ function useFilmstrip(container: React.RefObject<HTMLDivElement | null>, count: 
         height: `${Math.min(fine ? 430 : 470, Math.max(220, height))}px`,
         gap: `${GAP}px`,
         overflows,
-        // a pointer scrolls the strip with the wheel; touch keeps vertical swipes
-        // for the deck and reaches panels by tapping them into view
+        // a pointer scrolls the strip with the wheel (useStripWheel); touch keeps
+        // vertical swipes for the deck and reaches panels by tapping them into view
         scrollsWithWheel: overflows && fine,
         followActive: !fine,
       });
@@ -117,8 +163,11 @@ function ProjectsOpening({
 }) {
   const browser = useRef<HTMLDivElement>(null);
   const strip = useFilmstrip(browser, visibleProjects.length);
+  useStripWheel(browser, strip?.scrollsWithWheel ?? false);
   const panels = visibleProjects.map((project) => ({
     src: project.images[0].src,
+    srcSet: project.images[0].srcSet,
+    sizes: PANEL_SIZES,
     alt: project.images[0].alt,
     label: project.shortTitle,
     code: project.category,
@@ -165,7 +214,7 @@ function ProjectIndexVisual({ project, index }: { project: Project; index: numbe
   return (
     <article className={`project-index-visual project-index-visual--${index % 3}`}>
       <div className="project-index-visual__media">
-        <ResponsiveImage image={project.images[0]} eager={index === 0} />
+        <ResponsiveImage image={project.images[0]} eager={index === 0} sizes={COVER_SIZES} />
       </div>
       <div className={`project-index-visual__slab project-index-visual__slab--${project.ink}`} style={{ background: project.accent }}>
         <span>{project.category}</span>

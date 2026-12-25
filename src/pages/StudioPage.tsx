@@ -18,7 +18,7 @@ export function StudioPage() {
 function StudioManifesto() {
   return (
     <article className="studio-manifesto">
-      <img src="images/gl-associates-logo-transparent.png" alt="Gayatri Lokesh Architects logo" />
+      <img src="images/gl-associates-logo-768.webp" alt="Gayatri Lokesh Architects logo" />
       <h1>{practice.lead} <span>{practice.continuation}</span></h1>
       <p>{practice.philosophy}</p>
     </article>

@@ -73,7 +73,7 @@ const HoverExpand_001 = ({
   gap = "0.25rem",
   followActive = false,
 }: {
-  images: { src: string; alt: string; code: string; href?: string; label?: string }[];
+  images: { src: string; srcSet?: string; sizes?: string; alt: string; code: string; href?: string; label?: string }[];
   className?: string;
   collapsedWidth?: string;
   expandedWidth?: string;
@@ -83,6 +83,10 @@ const HoverExpand_001 = ({
 }) => {
   const [activeImage, setActiveImage] = useState<number | null>(0);
   const panels = useRef<(HTMLDivElement | null)[]>([]);
+  // panels far along the strip wait until they are near; one that has loaded goes
+  // back to eager, because opening a panel remounts its image and lazy would blink
+  const loaded = useRef(new Set<string>());
+  const loadingFor = (src: string) => (loaded.current.has(src) ? "eager" : "lazy");
 
   // when the strip is wider than the frame, keep the open panel in view
   useEffect(() => {
@@ -161,6 +165,10 @@ const HoverExpand_001 = ({
                   aria-label={image.label ?? image.alt}
                 >
                   <img
+                    loading={loadingFor(image.src)}
+                    onLoad={() => loaded.current.add(image.src)}
+                    sizes={image.sizes}
+                    srcSet={image.srcSet}
                     src={image.src}
                     className="size-full object-cover"
                     alt={image.alt}
@@ -168,6 +176,10 @@ const HoverExpand_001 = ({
                 </PageLink>
               ) : (
                 <img
+                  loading={loadingFor(image.src)}
+                  onLoad={() => loaded.current.add(image.src)}
+                  sizes={image.sizes}
+                  srcSet={image.srcSet}
                   src={image.src}
                   className="size-full object-cover"
                   alt={image.alt}
